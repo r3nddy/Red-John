@@ -17,6 +17,7 @@ import logging
 import signal
 import sys
 
+from app import quiz_daily
 from app.config import settings
 from app.news_harvester import store
 from app.news_harvester.runner import main as runner_main
@@ -34,6 +35,13 @@ async def serve() -> None:
     scheduler = start_scheduler()
     if scheduler is None:
         raise SystemExit("Scheduler gagal dimulai.")
+
+    # Pengumuman klasemen ikut di proses ini: API sering di-redeploy atau
+    # di-scale-to-zero, sehingga job 21:00 WIB tidak boleh bergantung padanya.
+    if settings.leaderboard_scheduler:
+        quiz_daily.start_scheduler()
+    else:
+        logger.info("LEADERBOARD_SCHEDULER=false — pengumuman klasemen 21:00 WIB nonaktif.")
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -53,6 +61,7 @@ async def serve() -> None:
     try:
         await stop.wait()
     finally:
+        quiz_daily.stop_scheduler()
         stop_scheduler()
         await store.close_store()
         logger.info("Scraper berhenti.")
