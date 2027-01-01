@@ -76,8 +76,9 @@ def evaluate_answer(row: dict[str, Any], answer: QuizAnswerIn) -> dict[str, Any]
 
 
 def create_row(payload: QuizQuestionBase, question_id: str | None = None) -> dict[str, Any]:
-    return {"id": question_id or f"quiz-{uuid4().hex[:12]}", **payload.model_dump()}
-
+    # id ditulis terakhir: model_dump() dari QuizQuestionCreate membawa id=None dan
+    # akan menimpa id hasil generate → pelanggaran NOT NULL (23502).
+    return {**payload.model_dump(exclude={"id"}), "id": question_id or f"quiz-{uuid4().hex[:12]}"}
 
 async def list_questions(*, admin: bool = False) -> list[dict[str, Any]]:
     sb = store.get_store()
